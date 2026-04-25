@@ -3,20 +3,27 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Telegram Live Stream Controller API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: streams
+  - name: queue
+  - name: playback
+  - name: audio
+  - name: chats
+  - name: dashboard
+  - name: activity
+  - name: settings
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +31,764 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Current authenticated user
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+
+  /auth/send-code:
+    post:
+      operationId: sendCode
+      tags: [auth]
+      summary: Send Telegram login code to phone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone:
+                  type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendCodeResponse"
+
+  /auth/verify-code:
+    post:
+      operationId: verifyCode
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, code, phoneCodeHash]
+              properties:
+                phone: { type: string }
+                code: { type: string }
+                phoneCodeHash: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifyCodeResponse"
+
+  /auth/verify-password:
+    post:
+      operationId: verifyPassword
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifyPasswordResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                required: [success]
+
+  /streams:
+    get:
+      operationId: listStreams
+      tags: [streams]
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [all, scheduled, live, ended]
+            default: all
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Stream"
+    post:
+      operationId: createStream
+      tags: [streams]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStreamInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+
+  /streams/live:
+    get:
+      operationId: getLiveStreams
+      tags: [streams]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Stream"
+
+  /streams/upcoming:
+    get:
+      operationId: getUpcomingStreams
+      tags: [streams]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Stream"
+
+  /streams/{id}:
+    get:
+      operationId: getStream
+      tags: [streams]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+    patch:
+      operationId: updateStream
+      tags: [streams]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStreamInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+    delete:
+      operationId: deleteStream
+      tags: [streams]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                required: [success]
+
+  /streams/{id}/start:
+    post:
+      operationId: startStream
+      tags: [streams]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+
+  /streams/{id}/end:
+    post:
+      operationId: endStream
+      tags: [streams]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+
+  /streams/{id}/mute:
+    post:
+      operationId: muteStream
+      tags: [streams]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+
+  /streams/{id}/unmute:
+    post:
+      operationId: unmuteStream
+      tags: [streams]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+
+  /streams/{id}/volume:
+    post:
+      operationId: setStreamVolume
+      tags: [playback]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [volume]
+              properties:
+                volume:
+                  type: integer
+                  minimum: 0
+                  maximum: 200
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+
+  /streams/{id}/queue:
+    get:
+      operationId: getStreamQueue
+      tags: [queue]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QueueItem"
+    post:
+      operationId: addToQueue
+      tags: [queue]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [audioId]
+              properties:
+                audioId:
+                  type: integer
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueItem"
+
+  /streams/{id}/queue/{itemId}:
+    delete:
+      operationId: removeFromQueue
+      tags: [queue]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+        - in: path
+          name: itemId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                required: [success]
+
+  /streams/{id}/play:
+    post:
+      operationId: playAudio
+      tags: [playback]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [audioId]
+              properties:
+                audioId:
+                  type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+
+  /streams/{id}/pause:
+    post:
+      operationId: pauseAudio
+      tags: [playback]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+
+  /streams/{id}/resume:
+    post:
+      operationId: resumeAudio
+      tags: [playback]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+
+  /streams/{id}/skip:
+    post:
+      operationId: skipAudio
+      tags: [playback]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+
+  /streams/{id}/stop:
+    post:
+      operationId: stopAudio
+      tags: [playback]
+      parameters:
+        - $ref: "#/components/parameters/StreamId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+
+  /audio:
+    get:
+      operationId: listAudio
+      tags: [audio]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Audio"
+    post:
+      operationId: createAudio
+      tags: [audio]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAudioInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Audio"
+
+  /audio/{id}:
+    delete:
+      operationId: deleteAudio
+      tags: [audio]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                required: [success]
+
+  /chats:
+    get:
+      operationId: listChats
+      tags: [chats]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Chat"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /activity:
+    get:
+      operationId: listActivity
+      tags: [activity]
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityEntry"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    patch:
+      operationId: updateSettings
+      tags: [settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSettingsInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
 components:
+  parameters:
+    StreamId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
   schemas:
     HealthStatus:
       type: object
       properties:
+        status: { type: string }
+      required: [status]
+
+    MeResponse:
+      type: object
+      properties:
+        authenticated: { type: boolean }
+        id: { type: string, nullable: true }
+        firstName: { type: string, nullable: true }
+        lastName: { type: string, nullable: true }
+        username: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+        photoUrl: { type: string, nullable: true }
+      required: [authenticated]
+
+    SendCodeResponse:
+      type: object
+      properties:
+        phoneCodeHash: { type: string }
+      required: [phoneCodeHash]
+
+    VerifyCodeResponse:
+      type: object
+      properties:
         status:
           type: string
-      required:
-        - status
+          enum: [authenticated, password_required]
+      required: [status]
 
+    VerifyPasswordResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [authenticated]
+      required: [status]
+
+    Stream:
+      type: object
+      properties:
+        id: { type: integer }
+        chatId: { type: string }
+        chatTitle: { type: string }
+        chatPhotoUrl: { type: string, nullable: true }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        status:
+          type: string
+          enum: [scheduled, live, ended]
+        scheduledAt: { type: string, format: date-time, nullable: true }
+        startedAt: { type: string, format: date-time, nullable: true }
+        endedAt: { type: string, format: date-time, nullable: true }
+        autoStart: { type: boolean }
+        loopQueue: { type: boolean }
+        muted: { type: boolean }
+        volume: { type: integer }
+        playbackState:
+          type: string
+          enum: [idle, playing, paused]
+        currentAudioId: { type: integer, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required:
+        - id
+        - chatId
+        - chatTitle
+        - title
+        - status
+        - autoStart
+        - loopQueue
+        - muted
+        - volume
+        - playbackState
+        - createdAt
+        - updatedAt
+
+    CreateStreamInput:
+      type: object
+      properties:
+        chatId: { type: string }
+        chatTitle: { type: string }
+        chatPhotoUrl: { type: string, nullable: true }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        scheduledAt: { type: string, format: date-time, nullable: true }
+        autoStart: { type: boolean, default: false }
+        loopQueue: { type: boolean, default: true }
+      required: [chatId, chatTitle, title]
+
+    UpdateStreamInput:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: string, nullable: true }
+        scheduledAt: { type: string, format: date-time, nullable: true }
+        autoStart: { type: boolean }
+        loopQueue: { type: boolean }
+
+    Audio:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        artist: { type: string, nullable: true }
+        url: { type: string }
+        coverUrl: { type: string, nullable: true }
+        durationSeconds: { type: integer, nullable: true }
+        createdAt: { type: string, format: date-time }
+      required: [id, title, url, createdAt]
+
+    CreateAudioInput:
+      type: object
+      properties:
+        title: { type: string }
+        artist: { type: string, nullable: true }
+        url: { type: string }
+        coverUrl: { type: string, nullable: true }
+        durationSeconds: { type: integer, nullable: true }
+      required: [title, url]
+
+    QueueItem:
+      type: object
+      properties:
+        id: { type: integer }
+        streamId: { type: integer }
+        audioId: { type: integer }
+        position: { type: integer }
+        audio:
+          $ref: "#/components/schemas/Audio"
+      required: [id, streamId, audioId, position, audio]
+
+    Chat:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        kind:
+          type: string
+          enum: [channel, group, supergroup]
+        membersCount: { type: integer, nullable: true }
+        photoUrl: { type: string, nullable: true }
+      required: [id, title, kind]
+
+    DashboardStats:
+      type: object
+      properties:
+        liveNow: { type: integer }
+        scheduledCount: { type: integer }
+        audioCount: { type: integer }
+        totalListenedMinutes: { type: integer }
+      required: [liveNow, scheduledCount, audioCount, totalListenedMinutes]
+
+    ActivityEntry:
+      type: object
+      properties:
+        id: { type: integer }
+        kind: { type: string }
+        message: { type: string }
+        chatTitle: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+      required: [id, kind, message, createdAt]
+
+    Settings:
+      type: object
+      properties:
+        defaultVolume: { type: integer }
+        autoJoinScheduled: { type: boolean }
+        allowOtherAdmins: { type: boolean }
+        announceTrack: { type: boolean }
+        muteOnJoin: { type: boolean }
+        language:
+          type: string
+          enum: [en, bn]
+      required:
+        - defaultVolume
+        - autoJoinScheduled
+        - allowOtherAdmins
+        - announceTrack
+        - muteOnJoin
+        - language
+
+    UpdateSettingsInput:
+      type: object
+      properties:
+        defaultVolume: { type: integer, minimum: 0, maximum: 200 }
+        autoJoinScheduled: { type: boolean }
+        allowOtherAdmins: { type: boolean }
+        announceTrack: { type: boolean }
+        muteOnJoin: { type: boolean }
+        language:
+          type: string
+          enum: [en, bn]
